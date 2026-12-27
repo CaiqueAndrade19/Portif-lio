@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
+  <rect width="600" height="800" fill="#FFC425"/>
+  <!-- Soft bold graphic forms -->
+  <circle cx="300" cy="430" r="195" fill="#EA99BD"/>
+  <circle cx="300" cy="240" r="98" fill="#171717"/>
+  <circle cx="300" cy="240" r="30" fill="#FAF5E8"/>
+  <circle cx="300" cy="240" r="10" fill="#FFC425"/>
+  <!-- Bold botanical/abstract brand mark -->
+  <path d="M168,530 C168,405 432,405 432,530 C432,615 358,660 300,660 C242,660 168,615 168,530 Z" fill="#FAF5E8" stroke="#171717" stroke-width="10"/>
+  <circle cx="255" cy="515" r="14" fill="#171717"/>
+  <circle cx="345" cy="515" r="14" fill="#171717"/>
+  <path d="M252,566 Q300,612 348,566" fill="none" stroke="#171717" stroke-width="10" stroke-linecap="round"/>
+  <!-- Scalloped red/coral sticker -->
+  <g transform="translate(442,608) rotate(7)">
+    <circle r="66" fill="#E93B3B"/>
+    <text y="-8" text-anchor="middle" fill="#171717" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="16">MARCA</text>
+    <text y="14" text-anchor="middle" fill="#171717" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="16">AUTORAL</text>
+    <text y="33" text-anchor="middle" fill="#FAF5E8" font-family="Space Grotesk, sans-serif" font-weight="600" font-size="10" letter-spacing="1">BRANDING</text>
+  </g>
+  <!-- Corner editorial headers -->
+  <text x="42" y="64" fill="#171717" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="38" letter-spacing="-1.5">aura</text>
+  <text x="42" y="96" fill="#171717" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="38" letter-spacing="-1.5">studio®</text>
+  <text x="556" y="56" text-anchor="end" fill="#171717" font-family="Space Grotesk, sans-serif" font-weight="600" font-size="15">identidade</text>
+  <text x="556" y="74" text-anchor="end" fill="#171717" font-family="Space Grotesk, sans-serif" font-weight="600" font-size="15">visual</text>
+  <text x="42" y="756" fill="#171717" font-family="Space Grotesk, sans-serif" font-weight="600" font-size="14" letter-spacing="0.5">embalagem · tipografia · manual</text>
+</svg>

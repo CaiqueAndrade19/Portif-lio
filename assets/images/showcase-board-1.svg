@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 680" width="900" height="680">
+  <rect width="900" height="680" fill="#FFFFFF"/>
+  <g stroke="#171717" stroke-width="2.5" fill="none">
+    <rect x="64" y="64" width="772" height="552"/>
+    <line x1="64" y1="248" x2="836" y2="248"/>
+    <line x1="450" y1="248" x2="450" y2="616"/>
+    <circle cx="257" cy="432" r="110"/>
+    <polygon points="643,320 755,540 531,540"/>
+  </g>
+  <text x="100" y="172" fill="#171717" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="56" letter-spacing="-2">Aa Bb Cc 0123</text>
+  <text x="796" y="166" text-anchor="end" fill="#4D4D4D" font-family="Space Grotesk, sans-serif" font-weight="500" font-size="18">GRID &amp; TIPOGRAFIA</text>
+</svg>

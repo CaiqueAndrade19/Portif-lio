@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <rect width="1280" height="720" fill="#14191F"/>
+  <rect x="56" y="56" width="1168" height="608" fill="#1D252E"/>
+  <polygon points="56,470 760,210 1224,350 1224,664 56,664" fill="#007C4B"/>
+  <polygon points="820,56 1224,56 1224,290" fill="#FF4655"/>
+  <circle cx="320" cy="340" r="145" fill="#96FC62"/>
+  <polygon points="320,230 348,312 430,340 348,368 320,450 292,368 210,340 292,312" fill="#14191F"/>
+  <text x="530" y="340" fill="#F5F5F5" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="64" letter-spacing="-2">APRESENTAÇÃO VISUAL</text>
+  <text x="530" y="392" fill="#96FC62" font-family="Space Grotesk, sans-serif" font-weight="500" font-size="24" letter-spacing="2">PAINEL PRINCIPAL · 16:9 SHOWCASE</text>
+</svg>

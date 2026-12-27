@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
+  <rect width="600" height="800" fill="#7C7EFF"/>
+  <!-- Editorial poster frames -->
+  <rect x="52" y="130" width="496" height="530" fill="#FAF7F0"/>
+  <rect x="86" y="168" width="204" height="240" fill="#171717"/>
+  <rect x="310" y="168" width="204" height="240" fill="#96FC62"/>
+  <rect x="86" y="428" width="428" height="194" fill="#F87801"/>
+  <!-- Star & graphic motifs -->
+  <g transform="translate(188,288)">
+    <polygon points="0,-68 18,-18 68,0 18,18 0,68 -18,18 -68,0 -18,-18" fill="#96FC62"/>
+  </g>
+  <g transform="translate(412,288)">
+    <circle r="58" fill="none" stroke="#171717" stroke-width="12"/>
+    <circle r="18" fill="#171717"/>
+  </g>
+  <text x="300" y="540" text-anchor="middle" fill="#FAF7F0" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="48" letter-spacing="-2">MOVIMENTO</text>
+  <!-- Top & bottom poster labels -->
+  <text x="52" y="82" fill="#FAF7F0" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="32" letter-spacing="-1">CAMPANHA PULSO</text>
+  <text x="548" y="82" text-anchor="end" fill="#96FC62" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="16">03 / SOCIAL</text>
+  <text x="300" y="732" text-anchor="middle" fill="#FAF7F0" font-family="Space Grotesk, sans-serif" font-weight="500" font-size="15" letter-spacing="1.5">DIREÇÃO DE ARTE · REDES SOCIAIS</text>
+</svg>

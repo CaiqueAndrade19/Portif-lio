@@ -132,82 +132,402 @@
   hero.addEventListener('pointerdown', addPoint);
 })();
 
-// 3. Renderização da grade de projetos e controle do modal
-(function initProjects() {
-  const grid = document.getElementById('grid');
-  const dialog = document.getElementById('dlg');
-  const dlgMedia = document.getElementById('dlg-media');
-  const dlgTag = document.getElementById('dt');
-  const dlgTitle = document.getElementById('dh');
-  const dlgDesc = document.getElementById('dp');
-  const dlgLink = document.getElementById('dlg-link');
-  const dlgClose = document.getElementById('dlg-close');
-
+// 3. Carrossel de folhas de papel no scroll (estilo justinesoulie.fr) + Página vertical do projeto (estilo Ponpon Mania)
+(function initPaperProjects() {
   const projetos = window.PROJETOS || [];
+  if (!projetos.length) return;
 
-  function openProject(project) {
-    dlgTag.textContent = project.categoria;
-    dlgTitle.textContent = project.titulo;
-    dlgDesc.textContent = project.descricao;
+  const track = document.getElementById('proj-track');
+  const stage = document.getElementById('sheets-stage');
+  const workNames = document.getElementById('work-names');
+  const workNamesOpen = document.getElementById('work-names-open');
+  const activeTitle = document.getElementById('active-title');
+  const activeCat = document.getElementById('active-cat');
+  const counterEl = document.getElementById('proj-counter');
+  const prevBtn = document.getElementById('proj-prev');
+  const nextBtn = document.getElementById('proj-next');
 
-    dlgMedia.innerHTML = '';
-    if (project.imagem) {
-      const img = document.createElement('img');
-      img.src = project.imagem;
-      img.alt = project.titulo;
-      dlgMedia.appendChild(img);
-      dlgMedia.hidden = false;
-    } else {
-      dlgMedia.hidden = true;
-    }
+  track.style.setProperty('--proj-count', String(projetos.length));
 
-    if (project.link) {
-      dlgLink.href = project.link;
-      dlgLink.hidden = false;
-    } else {
-      dlgLink.removeAttribute('href');
-      dlgLink.hidden = true;
-    }
-
-    dialog.showModal();
+  function clamp(val, min, max) {
+    return Math.max(min, Math.min(max, val));
   }
 
-  projetos.forEach((project) => {
-    const card = document.createElement('button');
-    card.type = 'button';
-    card.className = 'card';
+  // Cria as folhas de papel 3:4
+  const sheetEls = projetos.map((proj, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'paper-sheet';
+    btn.dataset.index = String(idx);
+    btn.setAttribute('aria-label', `Abrir projeto ${proj.titulo}`);
 
-    const thumb = document.createElement('div');
-    thumb.className = 'th';
-    if (project.imagem) {
-      const img = document.createElement('img');
-      img.src = project.imagem;
-      img.alt = project.titulo;
-      img.loading = 'lazy';
-      thumb.appendChild(img);
-    } else {
-      thumb.textContent = '[imagem do projeto]';
-    }
+    const surface = document.createElement('div');
+    surface.className = 'paper-surface';
 
-    const tag = document.createElement('span');
-    tag.className = 'tg';
-    tag.textContent = project.categoria;
+    const img = document.createElement('img');
+    img.src = proj.capa || proj.imagem || '';
+    img.alt = proj.titulo;
+    img.draggable = false;
 
-    const title = document.createElement('h3');
-    title.textContent = project.titulo;
+    const creases = document.createElement('span');
+    creases.className = 'paper-creases';
+    creases.setAttribute('aria-hidden', 'true');
 
-    const summary = document.createElement('p');
-    summary.textContent = project.resumo;
+    surface.append(img, creases);
+    btn.appendChild(surface);
 
-    card.append(thumb, tag, title, summary);
-    card.addEventListener('click', () => openProject(project));
-    grid.appendChild(card);
+    btn.addEventListener('mouseenter', () => {
+      if (Math.abs(idx - smoothIndex) < 0.4) {
+        workNames.classList.add('is-hovered');
+      }
+    });
+    btn.addEventListener('mouseleave', () => {
+      workNames.classList.remove('is-hovered');
+    });
+
+    btn.addEventListener('click', () => {
+      if (Math.abs(idx - smoothIndex) < 0.38) {
+        openProjectView(idx);
+      } else {
+        scrollToProjectIndex(idx);
+      }
+    });
+
+    stage.appendChild(btn);
+    return btn;
   });
 
-  dlgClose.addEventListener('click', () => dialog.close());
-  dialog.addEventListener('click', (event) => {
-    if (event.target === dialog) {
-      dialog.close();
+  // Scroll vertical -> progresso horizontal suave entre as folhas
+  let targetIndex = 0;
+  let smoothIndex = 0;
+  let currentDisplayedIdx = -1;
+  let rafId = null;
+
+  function computeTargetFromScroll() {
+    if (projetos.length <= 1) return 0;
+    const rect = track.getBoundingClientRect();
+    const scrollable = track.offsetHeight - window.innerHeight;
+    if (scrollable <= 0) return 0;
+    const progressed = clamp(-rect.top / scrollable, 0, 1);
+    return progressed * (projetos.length - 1);
+  }
+
+  function scrollToProjectIndex(idx) {
+    const clamped = clamp(idx, 0, projetos.length - 1);
+    const scrollable = track.offsetHeight - window.innerHeight;
+    const trackTop = window.scrollY + track.getBoundingClientRect().top;
+    const destY =
+      projetos.length > 1
+        ? trackTop + (clamped / (projetos.length - 1)) * scrollable
+        : trackTop;
+    window.scrollTo({ top: destY, behavior: 'smooth' });
+  }
+
+  function updateCaption(idx) {
+    if (idx === currentDisplayedIdx) return;
+    currentDisplayedIdx = idx;
+    const proj = projetos[idx];
+    activeTitle.textContent = proj.titulo;
+    activeCat.textContent = proj.categoria;
+    counterEl.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(
+      projetos.length
+    ).padStart(2, '0')}`;
+  }
+
+  function renderSheets() {
+    targetIndex = computeTargetFromScroll();
+    const diff = targetIndex - smoothIndex;
+    smoothIndex += diff * 0.13;
+    if (Math.abs(diff) < 0.0008) {
+      smoothIndex = targetIndex;
+    }
+
+    const velocity = targetIndex - smoothIndex;
+    const vw = window.innerWidth;
+    const spacing = vw < 700 ? vw * 0.72 : Math.min(vw * 0.41, 500);
+
+    const nearest = clamp(Math.round(smoothIndex), 0, projetos.length - 1);
+    updateCaption(nearest);
+
+    if (Math.abs(velocity) > 0.16) {
+      workNames.classList.add('is-moving');
+    } else {
+      workNames.classList.remove('is-moving');
+    }
+
+    sheetEls.forEach((el, i) => {
+      const d = i - smoothIndex;
+      const absD = Math.abs(d);
+
+      const tx = d * spacing;
+      const tz = -absD * 95;
+      // Perspectiva lateral das folhas vizinhas + ondulação/inclinação de papel durante o movimento
+      const rotY = clamp(d * -17 + velocity * -24, -42, 42);
+      const rotZ = clamp(d * 1.1 + velocity * -5.2, -7, 7);
+      const rotX = clamp(Math.abs(velocity) * 4.5, 0, 8);
+      const scale = clamp(1 - absD * 0.06, 0.84, 1);
+      const opacity = clamp(1 - Math.max(0, absD - 1.35) * 1.25, 0, 1);
+
+      el.style.transform = `translate3d(${tx.toFixed(1)}px, 0px, ${tz.toFixed(
+        1
+      )}px) rotateY(${rotY.toFixed(2)}deg) rotateX(${rotX.toFixed(
+        2
+      )}deg) rotateZ(${rotZ.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+      el.style.opacity = opacity.toFixed(3);
+      el.style.zIndex = String(20 - Math.round(absD * 5));
+      el.style.pointerEvents = opacity < 0.15 ? 'none' : 'auto';
+      el.classList.toggle('is-active', absD < 0.42);
+    });
+
+    if (Math.abs(targetIndex - smoothIndex) > 0.0008) {
+      rafId = requestAnimationFrame(renderSheets);
+    } else {
+      rafId = null;
+    }
+  }
+
+  function requestUpdate() {
+    if (pview && !pview.hidden) return;
+    if (!rafId) {
+      rafId = requestAnimationFrame(renderSheets);
+    }
+  }
+
+  window.addEventListener('scroll', requestUpdate, { passive: true });
+  window.addEventListener('resize', requestUpdate);
+
+  prevBtn.addEventListener('click', () => {
+    scrollToProjectIndex(Math.round(smoothIndex) - 1);
+  });
+  nextBtn.addEventListener('click', () => {
+    scrollToProjectIndex(Math.round(smoothIndex) + 1);
+  });
+  workNamesOpen.addEventListener('click', () => {
+    openProjectView(clamp(Math.round(smoothIndex), 0, projetos.length - 1));
+  });
+
+  // Suporte a swipe horizontal em telas touch dentro do palco
+  let touchStartX = 0;
+  let touchStartY = 0;
+  stage.addEventListener(
+    'touchstart',
+    (e) => {
+      if (!e.touches.length) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    },
+    { passive: true }
+  );
+  stage.addEventListener(
+    'touchend',
+    (e) => {
+      if (!e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy)) {
+        scrollToProjectIndex(Math.round(smoothIndex) + (dx < 0 ? 1 : -1));
+      }
+    },
+    { passive: true }
+  );
+
+  // Render inicial
+  renderSheets();
+
+  // =========================================================
+  // 4. Visualização completa do projeto (modelo Ponpon Mania vertical)
+  // =========================================================
+  const pview = document.getElementById('project-view');
+  const pviewScroll = document.getElementById('pview-scroll');
+  const pviewBack = document.getElementById('pview-back');
+  const pvCover = document.getElementById('pv-cover');
+  const pvTitle = document.getElementById('pv-title');
+  const pvSub = document.getElementById('pv-sub');
+  const pvDesc = document.getElementById('pv-desc');
+  const pvLink = document.getElementById('pv-link');
+  const pvCredits = document.getElementById('pv-credits');
+  const pvWide = document.getElementById('pv-wide');
+  const pvChapTitle = document.getElementById('pv-chapter-title');
+  const pvChapText = document.getElementById('pv-chapter-text');
+  const pvSq1 = document.getElementById('pv-sq-1');
+  const pvSq2 = document.getElementById('pv-sq-2');
+  const pvBoard1 = document.getElementById('pv-board-1');
+  const pvBoard2 = document.getElementById('pv-board-2');
+  const pvNextBtn = document.getElementById('pv-next-btn');
+  const pvNextTitle = document.getElementById('pv-next-title');
+  const pvNextCat = document.getElementById('pv-next-cat');
+  const pvProgressFill = document.getElementById('pv-progress-fill');
+
+  let activeProjectIdx = 0;
+  let lastFocusedTrigger = null;
+  let closeTimer = null;
+  let savedScrollY = 0;
+  const revealEls = Array.from(pview.querySelectorAll('.pv-reveal'));
+
+  const revealObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-inview');
+        }
+      });
+    },
+    { root: pviewScroll, threshold: 0.12 }
+  );
+
+  function refreshRevealObserver() {
+    revealEls.forEach((el) => {
+      revealObserver.unobserve(el);
+      el.classList.remove('is-inview');
+    });
+    requestAnimationFrame(() => {
+      revealEls.forEach((el) => revealObserver.observe(el));
+    });
+  }
+
+  function populateProjectView(idx) {
+    activeProjectIdx = idx;
+    const proj = projetos[idx];
+    const nextIdx = (idx + 1) % projetos.length;
+    const nextProj = projetos[nextIdx];
+
+    pview.style.setProperty('--p-panel-bg', proj.corPainel || '#007C4B');
+    pview.style.setProperty('--p-panel-fg', proj.textoPainel || '#FFFFFF');
+    pview.style.setProperty('--p-chap-bg', proj.corCapitulo || '#F87801');
+    pview.style.setProperty('--p-chap-fg', proj.textoCapitulo || '#FFFFFF');
+
+    const coverSrc = proj.capa || proj.imagem || '';
+    pvCover.src = coverSrc;
+    pvCover.alt = `Capa do projeto ${proj.titulo}`;
+
+    pvTitle.textContent = proj.titulo;
+    pvSub.textContent = proj.categoria;
+    pvDesc.textContent = proj.descricao;
+
+    if (proj.link) {
+      pvLink.href = proj.link;
+      pvLink.innerHTML = '';
+      const span = document.createElement('span');
+      span.textContent = proj.textoLink || 'ver projeto online';
+      pvLink.appendChild(span);
+      pvLink.hidden = false;
+    } else {
+      pvLink.removeAttribute('href');
+      pvLink.hidden = true;
+    }
+
+    pvCredits.innerHTML = '';
+    (proj.creditos || []).forEach((cred) => {
+      const item = document.createElement('div');
+      item.className = 'pview-credit-item';
+      const b = document.createElement('b');
+      b.textContent = cred.rotulo;
+      const s = document.createElement('span');
+      s.textContent = cred.valor;
+      item.append(b, s);
+      pvCredits.appendChild(item);
+    });
+
+    const gal = proj.galeria || {};
+    pvWide.src = gal.principal || coverSrc;
+    pvWide.alt = `${proj.titulo} — apresentação principal`;
+
+    pvChapTitle.textContent = proj.capituloTitulo || 'Conceito & Processo';
+    pvChapText.textContent = proj.capituloTexto || proj.resumo || '';
+
+    const sq = gal.duplaQuadrada || [];
+    pvSq1.src = sq[0] || coverSrc;
+    pvSq1.alt = `${proj.titulo} — destaque visual 1`;
+    pvSq2.src = sq[1] || coverSrc;
+    pvSq2.alt = `${proj.titulo} — destaque visual 2`;
+
+    const boards = gal.duplaProcesso || [];
+    pvBoard1.src = boards[0] || coverSrc;
+    pvBoard1.alt = `${proj.titulo} — estudo de processo 1`;
+    pvBoard2.src = boards[1] || coverSrc;
+    pvBoard2.alt = `${proj.titulo} — estudo de processo 2`;
+
+    pvNextTitle.textContent = nextProj.titulo;
+    pvNextCat.textContent = nextProj.categoria;
+
+    pviewScroll.scrollTop = 0;
+    pvProgressFill.style.width = '0%';
+    if (!pview.hidden) {
+      refreshRevealObserver();
+    }
+  }
+
+  function openProjectView(idx) {
+    if (closeTimer) {
+      clearTimeout(closeTimer);
+      closeTimer = null;
+    }
+    savedScrollY = window.scrollY;
+    lastFocusedTrigger = document.activeElement;
+    pview.hidden = false;
+    pview.setAttribute('aria-hidden', 'false');
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+
+    populateProjectView(idx);
+
+    requestAnimationFrame(() => {
+      pview.classList.add('is-visible');
+      pviewBack.focus({ preventScroll: true });
+    });
+  }
+
+  function closeProjectView() {
+    if (pview.hidden) return;
+    pview.classList.remove('is-visible');
+    pview.setAttribute('aria-hidden', 'true');
+    document.documentElement.style.overflow = '';
+    document.body.style.overflow = '';
+    window.scrollTo({ top: savedScrollY, behavior: 'instant' });
+
+    closeTimer = setTimeout(() => {
+      pview.hidden = true;
+      closeTimer = null;
+      if (lastFocusedTrigger && typeof lastFocusedTrigger.focus === 'function') {
+        lastFocusedTrigger.focus({ preventScroll: true });
+      }
+    }, 280);
+  }
+
+  pviewBack.addEventListener('click', closeProjectView);
+
+  pvNextBtn.addEventListener('click', () => {
+    const nextIdx = (activeProjectIdx + 1) % projetos.length;
+    populateProjectView(nextIdx);
+  });
+
+  pviewScroll.addEventListener(
+    'wheel',
+    (e) => {
+      const atTop = pviewScroll.scrollTop <= 0 && e.deltaY < 0;
+      const atBottom =
+        pviewScroll.scrollTop + pviewScroll.clientHeight >= pviewScroll.scrollHeight - 1 &&
+        e.deltaY > 0;
+      if (atTop || atBottom) {
+        e.preventDefault();
+      }
+    },
+    { passive: false }
+  );
+
+  pviewScroll.addEventListener(
+    'scroll',
+    () => {
+      const maxScroll = pviewScroll.scrollHeight - pviewScroll.clientHeight;
+      const pct = maxScroll > 0 ? (pviewScroll.scrollTop / maxScroll) * 100 : 0;
+      pvProgressFill.style.width = `${clamp(pct, 0, 100).toFixed(1)}%`;
+    },
+    { passive: true }
+  );
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !pview.hidden) {
+      closeProjectView();
     }
   });
 })();

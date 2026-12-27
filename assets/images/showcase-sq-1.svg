@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <rect width="800" height="800" fill="#FAF6EE"/>
+  <rect x="70" y="70" width="660" height="660" fill="none" stroke="#171717" stroke-width="4"/>
+  <circle cx="400" cy="370" r="190" fill="#007C4B"/>
+  <polygon points="400,220 436,334 550,370 436,406 400,520 364,406 250,370 364,334" fill="#96FC62"/>
+  <text x="400" y="655" text-anchor="middle" fill="#171717" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="28" letter-spacing="-0.5">EXPLORAÇÃO GRÁFICA · 01</text>
+</svg>

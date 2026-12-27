@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 680" width="900" height="680">
+  <rect width="900" height="680" fill="#FFFFFF"/>
+  <rect x="74" y="74" width="228" height="532" rx="18" fill="#F4F0ED" stroke="#171717" stroke-width="3"/>
+  <rect x="336" y="74" width="228" height="532" rx="18" fill="#F4F0ED" stroke="#171717" stroke-width="3"/>
+  <rect x="598" y="74" width="228" height="532" rx="18" fill="#F4F0ED" stroke="#171717" stroke-width="3"/>
+  <circle cx="188" cy="250" r="64" fill="#007C4B"/>
+  <rect x="386" y="186" width="128" height="128" fill="#F87801"/>
+  <polygon points="712,180 778,314 646,314" fill="#7C7EFF"/>
+  <text x="188" y="480" text-anchor="middle" fill="#171717" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="20">ESTUDO 01</text>
+  <text x="450" y="480" text-anchor="middle" fill="#171717" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="20">ESTUDO 02</text>
+  <text x="712" y="480" text-anchor="middle" fill="#171717" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="20">ESTUDO 03</text>
+</svg>

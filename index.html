@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Caique Andrade — Estudante de Design Digital</title>
+  <meta name="description" content="Portfólio de Caique Andrade, estudante de design digital em São Paulo. Visual artesanal com textura de papel, riscos de lápis, granulado e tela interativa.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- Filtro SVG que dá o efeito de traço desenhado à mão (boil) -->
+  <svg width="0" height="0" class="svg-defs" aria-hidden="true">
+    <defs>
+      <filter id="boil" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="1">
+          <animate attributeName="seed" values="1;2;3;4;5;6" dur=".9s" calcMode="discrete" repeatCount="indefinite" />
+        </feTurbulence>
+        <feDisplacementMap in="SourceGraphic" scale="5" />
+      </filter>
+    </defs>
+  </svg>
+
+  <header id="hero">
+    <nav aria-label="Navegação principal">
+      <a class="brand" href="#hero" aria-label="Início — Caique Andrade">CA</a>
+      <div class="nav-links">
+        <a href="#projetos">Projetos</a>
+        <a href="#sobre">Sobre</a>
+        <a href="#contato">Contato</a>
+      </div>
+    </nav>
+
+    <canvas id="draw" aria-hidden="true"></canvas>
+
+    <div class="stack">
+      <p class="top">Estudante Designer digital</p>
+      <h1 class="name" aria-label="Caique Andrade">
+        <span class="rows" aria-hidden="true">
+          <span class="row" id="r1"></span>
+          <span class="row" id="r2"></span>
+        </span>
+        <span id="st" aria-hidden="true"></span>
+      </h1>
+      <p class="bot">São Paulo</p>
+    </div>
+
+    <div class="hint">
+      Risque a tela com o mouse · <a href="#projetos">ver projetos ↓</a>
+    </div>
+  </header>
+
+  <main class="w">
+    <section id="projetos">
+      <h2>
+        Projetos
+        <svg viewBox="0 0 100 10" preserveAspectRatio="none" class="underline-boil" aria-hidden="true">
+          <path d="M1,6 C25,2 50,9 99,4" />
+        </svg>
+      </h2>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <section id="sobre">
+      <h2>
+        Sobre
+        <svg viewBox="0 0 100 10" preserveAspectRatio="none" class="underline-boil" aria-hidden="true">
+          <path d="M1,5 C30,9 60,1 99,6" />
+        </svg>
+      </h2>
+      <div class="about">
+        <div>
+          <p>Oi! Eu sou o Caique, <span class="hl">estudante de Design</span> em São Paulo, com foco em design digital.</p>
+          <p>[Escreva aqui 2 ou 3 frases sobre o que você gosta de criar e o que busca: estágio, freelas, primeira oportunidade.]</p>
+
+          <h3>Ferramentas</h3>
+          <ul class="chips">
+            <li>Figma</li>
+            <li>Photoshop</li>
+            <li>Illustrator</li>
+            <li>[adicione as suas]</li>
+          </ul>
+        </div>
+
+        <div>
+          <h3>Formação</h3>
+          <div class="tl">
+            <b>Design, Fatec Carapicuíba</b>
+            <span>[ano de início] – [previsão de término]</span>
+          </div>
+
+          <h3>Experiência</h3>
+          <div class="tl">
+            <b>Banners e capas para streamer de Valorant</b>
+            <span>Projeto freelancer · [ano]</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="contato" class="cta">
+      <h2>
+        Vamos criar juntos?
+        <svg viewBox="0 0 100 10" preserveAspectRatio="none" class="underline-boil" aria-hidden="true">
+          <path d="M1,5 C30,2 60,9 99,4" />
+        </svg>
+      </h2>
+      <div class="cta-links">
+        <a href="mailto:seu@email.com">E-mail</a>
+        <a href="https://linkedin.com/in/seu-perfil" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        <a href="https://www.behance.net/seu-perfil" target="_blank" rel="noopener noreferrer">Behance</a>
+      </div>
+    </section>
+
+    <footer>© 2026 Caique Andrade</footer>
+  </main>
+
+  <dialog id="dlg" aria-labelledby="dh">
+    <div id="dlg-media" class="dlg-media" hidden></div>
+    <span class="tg" id="dt"></span>
+    <h3 id="dh"></h3>
+    <p id="dp"></p>
+    <div class="dlg-actions">
+      <a id="dlg-link" class="dlg-link" target="_blank" rel="noopener noreferrer" hidden>Ver projeto completo →</a>
+      <button type="button" id="dlg-close">Fechar</button>
+    </div>
+  </dialog>
+
+  <script src="js/projects.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

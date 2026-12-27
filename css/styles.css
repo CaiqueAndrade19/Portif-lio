@@ -334,6 +334,13 @@ h2 svg path {
   perspective: 1350px;
   perspective-origin: 50% 50%;
   touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+}
+
+.sheets-stage.is-dragging,
+.sheets-stage.is-dragging .paper-sheet {
+  cursor: grabbing;
 }
 
 .paper-sheet {
@@ -342,7 +349,8 @@ h2 svg path {
   position: absolute;
   height: min(54svh, 462px);
   aspect-ratio: 3 / 4;
-  cursor: pointer;
+  cursor: grab;
+  user-select: none;
   transform-style: preserve-3d;
   will-change: transform, opacity;
   filter:
@@ -381,7 +389,7 @@ h2 svg path {
   transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.paper-sheet.is-active:hover .paper-surface img {
+.sheets-stage:not(.is-dragging) .paper-sheet.is-active:hover .paper-surface img {
   transform: scale(1.025);
 }
 

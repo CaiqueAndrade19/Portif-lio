@@ -197,11 +197,45 @@
     return btn;
   });
 
-  // Scroll vertical -> progresso horizontal suave entre as folhas
+  // Scroll vertical + arraste horizontal com mouse/toque -> progresso suave entre as folhas
   let targetIndex = 0;
   let smoothIndex = 0;
   let currentDisplayedIdx = -1;
   let rafId = null;
+
+  let isPointerDown = false;
+  let isDragging = false;
+  let dragPointerId = null;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let dragBaseIndex = 0;
+  let dragTargetIndex = 0;
+  let lastMoveX = 0;
+  let lastMoveTime = 0;
+  let dragVelocityPx = 0;
+  let axisLocked = null;
+  let suppressNextClick = false;
+  let overrideTargetIndex = null;
+  let ignoreScrollEventsUntil = 0;
+
+  function getSheetSpacing() {
+    const vw = window.innerWidth;
+    return vw < 700 ? vw * 0.72 : Math.min(vw * 0.41, 500);
+  }
+
+  function isTrackPinned() {
+    const rect = track.getBoundingClientRect();
+    return rect.top <= 4 && rect.bottom >= window.innerHeight - 4;
+  }
+
+  function indexToScrollY(idx) {
+    const clamped = clamp(idx, 0, projetos.length - 1);
+    const scrollable = track.offsetHeight - window.innerHeight;
+    const trackTop = window.scrollY + track.getBoundingClientRect().top;
+    return projetos.length > 1
+      ? trackTop + (clamped / (projetos.length - 1)) * scrollable
+      : trackTop;
+  }
 
   function computeTargetFromScroll() {
     if (projetos.length <= 1) return 0;
@@ -214,13 +248,13 @@
 
   function scrollToProjectIndex(idx) {
     const clamped = clamp(idx, 0, projetos.length - 1);
-    const scrollable = track.offsetHeight - window.innerHeight;
-    const trackTop = window.scrollY + track.getBoundingClientRect().top;
-    const destY =
-      projetos.length > 1
-        ? trackTop + (clamped / (projetos.length - 1)) * scrollable
-        : trackTop;
-    window.scrollTo({ top: destY, behavior: 'smooth' });
+    if (isTrackPinned()) {
+      overrideTargetIndex = null;
+      window.scrollTo({ top: indexToScrollY(clamped), behavior: 'smooth' });
+    } else {
+      overrideTargetIndex = clamped;
+      requestUpdate();
+    }
   }
 
   function updateCaption(idx) {
@@ -235,16 +269,23 @@
   }
 
   function renderSheets() {
-    targetIndex = computeTargetFromScroll();
+    if (isDragging) {
+      targetIndex = dragTargetIndex;
+    } else if (overrideTargetIndex !== null) {
+      targetIndex = overrideTargetIndex;
+    } else {
+      targetIndex = computeTargetFromScroll();
+    }
+
+    const lerpFactor = isDragging ? 0.28 : 0.13;
     const diff = targetIndex - smoothIndex;
-    smoothIndex += diff * 0.13;
+    smoothIndex += diff * lerpFactor;
     if (Math.abs(diff) < 0.0008) {
       smoothIndex = targetIndex;
     }
 
     const velocity = targetIndex - smoothIndex;
-    const vw = window.innerWidth;
-    const spacing = vw < 700 ? vw * 0.72 : Math.min(vw * 0.41, 500);
+    const spacing = getSheetSpacing();
 
     const nearest = clamp(Math.round(smoothIndex), 0, projetos.length - 1);
     updateCaption(nearest);
@@ -279,7 +320,7 @@
       el.classList.toggle('is-active', absD < 0.42);
     });
 
-    if (Math.abs(targetIndex - smoothIndex) > 0.0008) {
+    if (isDragging || Math.abs(targetIndex - smoothIndex) > 0.0008) {
       rafId = requestAnimationFrame(renderSheets);
     } else {
       rafId = null;
@@ -293,7 +334,18 @@
     }
   }
 
-  window.addEventListener('scroll', requestUpdate, { passive: true });
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!isDragging && performance.now() > ignoreScrollEventsUntil) {
+        if (overrideTargetIndex !== null && isTrackPinned()) {
+          overrideTargetIndex = null;
+        }
+      }
+      requestUpdate();
+    },
+    { passive: true }
+  );
   window.addEventListener('resize', requestUpdate);
 
   prevBtn.addEventListener('click', () => {
@@ -306,30 +358,132 @@
     openProjectView(clamp(Math.round(smoothIndex), 0, projetos.length - 1));
   });
 
-  // Suporte a swipe horizontal em telas touch dentro do palco
-  let touchStartX = 0;
-  let touchStartY = 0;
+  // Clicar e arrastar para os lados (mouse e touch)
   stage.addEventListener(
-    'touchstart',
+    'click',
     (e) => {
-      if (!e.touches.length) return;
-      touchStartX = e.touches[0].clientX;
-      touchStartY = e.touches[0].clientY;
-    },
-    { passive: true }
-  );
-  stage.addEventListener(
-    'touchend',
-    (e) => {
-      if (!e.changedTouches.length) return;
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      const dy = e.changedTouches[0].clientY - touchStartY;
-      if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy)) {
-        scrollToProjectIndex(Math.round(smoothIndex) + (dx < 0 ? 1 : -1));
+      if (suppressNextClick) {
+        e.preventDefault();
+        e.stopPropagation();
+        suppressNextClick = false;
       }
     },
-    { passive: true }
+    true
   );
+
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    isPointerDown = true;
+    isDragging = false;
+    dragPointerId = e.pointerId;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    dragBaseIndex = smoothIndex;
+    dragTargetIndex = smoothIndex;
+    lastMoveX = e.clientX;
+    lastMoveTime = performance.now();
+    dragVelocityPx = 0;
+    axisLocked = e.pointerType === 'touch' ? null : 'x';
+  });
+
+  stage.addEventListener('pointermove', (e) => {
+    if (!isPointerDown || e.pointerId !== dragPointerId) return;
+
+    const dx = e.clientX - dragStartX;
+    const dy = e.clientY - dragStartY;
+
+    if (!axisLocked) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      axisLocked = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+      if (axisLocked === 'y') {
+        isPointerDown = false;
+        dragPointerId = null;
+        return;
+      }
+    }
+
+    if (!isDragging && Math.abs(dx) > 6) {
+      isDragging = true;
+      suppressNextClick = true;
+      stage.classList.add('is-dragging');
+      workNames.classList.remove('is-hovered');
+      try {
+        stage.setPointerCapture(e.pointerId);
+      } catch (_) {}
+    }
+
+    if (!isDragging) return;
+
+    const now = performance.now();
+    const dt = Math.max(1, now - lastMoveTime);
+    const instVx = (e.clientX - lastMoveX) / dt;
+    dragVelocityPx = dragVelocityPx * 0.55 + instVx * 0.45;
+    lastMoveX = e.clientX;
+    lastMoveTime = now;
+
+    const spacing = getSheetSpacing();
+    const maxIdx = projetos.length - 1;
+    const rawIdx = dragBaseIndex - dx / (spacing * 0.85);
+    let boundedIdx = rawIdx;
+    if (rawIdx < 0) {
+      boundedIdx = rawIdx * 0.25;
+    } else if (rawIdx > maxIdx) {
+      boundedIdx = maxIdx + (rawIdx - maxIdx) * 0.25;
+    }
+    dragTargetIndex = clamp(boundedIdx, -0.32, maxIdx + 0.32);
+
+    if (isTrackPinned()) {
+      ignoreScrollEventsUntil = now + 80;
+      window.scrollTo({
+        top: indexToScrollY(clamp(dragTargetIndex, 0, maxIdx)),
+        behavior: 'instant'
+      });
+    }
+
+    requestUpdate();
+  });
+
+  function finishDrag(e) {
+    if (!isPointerDown || e.pointerId !== dragPointerId) return;
+    isPointerDown = false;
+    dragPointerId = null;
+
+    try {
+      if (stage.hasPointerCapture(e.pointerId)) {
+        stage.releasePointerCapture(e.pointerId);
+      }
+    } catch (_) {}
+
+    stage.classList.remove('is-dragging');
+
+    if (!isDragging) return;
+    isDragging = false;
+
+    const now = performance.now();
+    const vx = now - lastMoveTime > 90 ? 0 : dragVelocityPx;
+    const projected = dragTargetIndex - (vx * 180) / getSheetSpacing();
+    const snappedIdx = clamp(Math.round(projected), 0, projetos.length - 1);
+
+    if (isTrackPinned()) {
+      overrideTargetIndex = null;
+      ignoreScrollEventsUntil = now + 80;
+      window.scrollTo({
+        top: indexToScrollY(snappedIdx),
+        behavior: 'instant'
+      });
+    } else {
+      overrideTargetIndex = snappedIdx;
+    }
+
+    requestUpdate();
+
+    setTimeout(() => {
+      suppressNextClick = false;
+    }, 80);
+  }
+
+  stage.addEventListener('pointerup', finishDrag);
+  stage.addEventListener('pointercancel', finishDrag);
 
   // Render inicial
   renderSheets();

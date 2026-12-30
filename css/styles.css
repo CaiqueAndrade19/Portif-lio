@@ -257,23 +257,15 @@ h2 svg path {
   width: 100vw;
   margin-left: calc(50% - 50vw);
   position: relative;
-}
-
-.proj-track {
-  position: relative;
-  height: calc(100svh + (var(--proj-count, 4) - 1) * 76svh);
-}
-
-.proj-sticky {
-  position: sticky;
-  top: 0;
-  height: 100svh;
-  width: 100%;
   overflow: hidden;
+  padding: 78px 0 24px;
+}
+
+.proj-inner {
+  width: 100%;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  padding: 28px 0 28px;
+  gap: 12px;
 }
 
 .proj-top {
@@ -327,8 +319,8 @@ h2 svg path {
 /* Palco 3D das folhas de papel */
 .sheets-stage {
   position: relative;
-  flex: 1 1 auto;
   width: 100%;
+  height: clamp(350px, 58svh, 500px);
   display: grid;
   place-items: center;
   perspective: 1350px;
@@ -498,6 +490,51 @@ h2 svg path {
   font-weight: 400;
   color: var(--gr);
   opacity: 0.78;
+}
+
+/* Dots indicator dos projetos */
+.proj-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 4px;
+  z-index: 8;
+}
+
+.proj-dot {
+  background: none;
+  border: none;
+  padding: 7px 5px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.proj-dot-pill {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  border: 1.5px solid var(--k);
+  background: transparent;
+  opacity: 0.4;
+  transition:
+    width 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    opacity 0.25s ease;
+}
+
+.proj-dot:hover .proj-dot-pill {
+  opacity: 0.85;
+}
+
+.proj-dot.is-active .proj-dot-pill {
+  width: 28px;
+  background: var(--g);
+  border-color: var(--g);
+  opacity: 1;
 }
 
 /* =========================================================

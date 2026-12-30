@@ -132,12 +132,11 @@
   hero.addEventListener('pointerdown', addPoint);
 })();
 
-// 3. Carrossel de folhas de papel no scroll (estilo justinesoulie.fr) + Página vertical do projeto (estilo Ponpon Mania)
+// 3. Carrossel horizontal independente de folhas de papel + Página vertical do projeto (estilo Ponpon Mania)
 (function initPaperProjects() {
   const projetos = window.PROJETOS || [];
   if (!projetos.length) return;
 
-  const track = document.getElementById('proj-track');
   const stage = document.getElementById('sheets-stage');
   const workNames = document.getElementById('work-names');
   const workNamesOpen = document.getElementById('work-names-open');
@@ -146,12 +145,30 @@
   const counterEl = document.getElementById('proj-counter');
   const prevBtn = document.getElementById('proj-prev');
   const nextBtn = document.getElementById('proj-next');
-
-  track.style.setProperty('--proj-count', String(projetos.length));
+  const dotsWrap = document.getElementById('proj-dots');
 
   function clamp(val, min, max) {
     return Math.max(min, Math.min(max, val));
   }
+
+  let selectedIndex = 0;
+  let targetIndex = 0;
+  let smoothIndex = 0;
+  let currentDisplayedIdx = -1;
+  let rafId = null;
+
+  let isPointerDown = false;
+  let isDragging = false;
+  let dragPointerId = null;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let dragBaseIndex = 0;
+  let dragTargetIndex = 0;
+  let lastMoveX = 0;
+  let lastMoveTime = 0;
+  let dragVelocityPx = 0;
+  let axisLocked = null;
+  let suppressNextClick = false;
 
   // Cria as folhas de papel 3:4
   const sheetEls = projetos.map((proj, idx) => {
@@ -189,7 +206,7 @@
       if (Math.abs(idx - smoothIndex) < 0.38) {
         openProjectView(idx);
       } else {
-        scrollToProjectIndex(idx);
+        goToProject(idx);
       }
     });
 
@@ -197,64 +214,34 @@
     return btn;
   });
 
-  // Scroll vertical + arraste horizontal com mouse/toque -> progresso suave entre as folhas
-  let targetIndex = 0;
-  let smoothIndex = 0;
-  let currentDisplayedIdx = -1;
-  let rafId = null;
+  // Cria os dots indicators
+  const dotEls = projetos.map((proj, idx) => {
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.className = 'proj-dot';
+    dot.setAttribute('role', 'tab');
+    dot.setAttribute('aria-label', `Ir para projeto ${idx + 1}: ${proj.titulo}`);
+    dot.setAttribute('aria-selected', idx === 0 ? 'true' : 'false');
 
-  let isPointerDown = false;
-  let isDragging = false;
-  let dragPointerId = null;
-  let dragStartX = 0;
-  let dragStartY = 0;
-  let dragBaseIndex = 0;
-  let dragTargetIndex = 0;
-  let lastMoveX = 0;
-  let lastMoveTime = 0;
-  let dragVelocityPx = 0;
-  let axisLocked = null;
-  let suppressNextClick = false;
-  let overrideTargetIndex = null;
-  let ignoreScrollEventsUntil = 0;
+    const pill = document.createElement('span');
+    pill.className = 'proj-dot-pill';
+    pill.setAttribute('aria-hidden', 'true');
+
+    dot.appendChild(pill);
+    dot.addEventListener('click', () => goToProject(idx));
+    dotsWrap.appendChild(dot);
+    return dot;
+  });
 
   function getSheetSpacing() {
     const vw = window.innerWidth;
     return vw < 700 ? vw * 0.72 : Math.min(vw * 0.41, 500);
   }
 
-  function isTrackPinned() {
-    const rect = track.getBoundingClientRect();
-    return rect.top <= 4 && rect.bottom >= window.innerHeight - 4;
-  }
-
-  function indexToScrollY(idx) {
-    const clamped = clamp(idx, 0, projetos.length - 1);
-    const scrollable = track.offsetHeight - window.innerHeight;
-    const trackTop = window.scrollY + track.getBoundingClientRect().top;
-    return projetos.length > 1
-      ? trackTop + (clamped / (projetos.length - 1)) * scrollable
-      : trackTop;
-  }
-
-  function computeTargetFromScroll() {
-    if (projetos.length <= 1) return 0;
-    const rect = track.getBoundingClientRect();
-    const scrollable = track.offsetHeight - window.innerHeight;
-    if (scrollable <= 0) return 0;
-    const progressed = clamp(-rect.top / scrollable, 0, 1);
-    return progressed * (projetos.length - 1);
-  }
-
-  function scrollToProjectIndex(idx) {
-    const clamped = clamp(idx, 0, projetos.length - 1);
-    if (isTrackPinned()) {
-      overrideTargetIndex = null;
-      window.scrollTo({ top: indexToScrollY(clamped), behavior: 'smooth' });
-    } else {
-      overrideTargetIndex = clamped;
-      requestUpdate();
-    }
+  function goToProject(idx) {
+    selectedIndex = clamp(idx, 0, projetos.length - 1);
+    targetIndex = selectedIndex;
+    requestUpdate();
   }
 
   function updateCaption(idx) {
@@ -266,18 +253,18 @@
     counterEl.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(
       projetos.length
     ).padStart(2, '0')}`;
+
+    dotEls.forEach((dot, dIdx) => {
+      const active = dIdx === idx;
+      dot.classList.toggle('is-active', active);
+      dot.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
   }
 
   function renderSheets() {
-    if (isDragging) {
-      targetIndex = dragTargetIndex;
-    } else if (overrideTargetIndex !== null) {
-      targetIndex = overrideTargetIndex;
-    } else {
-      targetIndex = computeTargetFromScroll();
-    }
+    targetIndex = isDragging ? dragTargetIndex : selectedIndex;
 
-    const lerpFactor = isDragging ? 0.28 : 0.13;
+    const lerpFactor = isDragging ? 0.28 : 0.14;
     const diff = targetIndex - smoothIndex;
     smoothIndex += diff * lerpFactor;
     if (Math.abs(diff) < 0.0008) {
@@ -302,7 +289,7 @@
 
       const tx = d * spacing;
       const tz = -absD * 95;
-      // Perspectiva lateral das folhas vizinhas + ondulação/inclinação de papel durante o movimento
+      // Perspectiva lateral das folhas vizinhas + ondulação/inclinação de papel durante o arraste
       const rotY = clamp(d * -17 + velocity * -24, -42, 42);
       const rotZ = clamp(d * 1.1 + velocity * -5.2, -7, 7);
       const rotX = clamp(Math.abs(velocity) * 4.5, 0, 8);
@@ -334,25 +321,13 @@
     }
   }
 
-  window.addEventListener(
-    'scroll',
-    () => {
-      if (!isDragging && performance.now() > ignoreScrollEventsUntil) {
-        if (overrideTargetIndex !== null && isTrackPinned()) {
-          overrideTargetIndex = null;
-        }
-      }
-      requestUpdate();
-    },
-    { passive: true }
-  );
   window.addEventListener('resize', requestUpdate);
 
   prevBtn.addEventListener('click', () => {
-    scrollToProjectIndex(Math.round(smoothIndex) - 1);
+    goToProject(Math.round(smoothIndex) - 1);
   });
   nextBtn.addEventListener('click', () => {
-    scrollToProjectIndex(Math.round(smoothIndex) + 1);
+    goToProject(Math.round(smoothIndex) + 1);
   });
   workNamesOpen.addEventListener('click', () => {
     openProjectView(clamp(Math.round(smoothIndex), 0, projetos.length - 1));
@@ -432,14 +407,6 @@
     }
     dragTargetIndex = clamp(boundedIdx, -0.32, maxIdx + 0.32);
 
-    if (isTrackPinned()) {
-      ignoreScrollEventsUntil = now + 80;
-      window.scrollTo({
-        top: indexToScrollY(clamp(dragTargetIndex, 0, maxIdx)),
-        behavior: 'instant'
-      });
-    }
-
     requestUpdate();
   });
 
@@ -462,18 +429,8 @@
     const now = performance.now();
     const vx = now - lastMoveTime > 90 ? 0 : dragVelocityPx;
     const projected = dragTargetIndex - (vx * 180) / getSheetSpacing();
-    const snappedIdx = clamp(Math.round(projected), 0, projetos.length - 1);
-
-    if (isTrackPinned()) {
-      overrideTargetIndex = null;
-      ignoreScrollEventsUntil = now + 80;
-      window.scrollTo({
-        top: indexToScrollY(snappedIdx),
-        behavior: 'instant'
-      });
-    } else {
-      overrideTargetIndex = snappedIdx;
-    }
+    selectedIndex = clamp(Math.round(projected), 0, projetos.length - 1);
+    targetIndex = selectedIndex;
 
     requestUpdate();
 
@@ -484,6 +441,30 @@
 
   stage.addEventListener('pointerup', finishDrag);
   stage.addEventListener('pointercancel', finishDrag);
+
+  // Suporte opcional a gesto horizontal de trackpad (sem interferir no scroll vertical da página)
+  let wheelSnapTimer = null;
+  stage.addEventListener(
+    'wheel',
+    (e) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.2 || Math.abs(e.deltaX) < 4) {
+        return;
+      }
+      e.preventDefault();
+      const maxIdx = projetos.length - 1;
+      selectedIndex = clamp(selectedIndex + e.deltaX / getSheetSpacing(), 0, maxIdx);
+      targetIndex = selectedIndex;
+      requestUpdate();
+
+      clearTimeout(wheelSnapTimer);
+      wheelSnapTimer = setTimeout(() => {
+        selectedIndex = clamp(Math.round(selectedIndex), 0, maxIdx);
+        targetIndex = selectedIndex;
+        requestUpdate();
+      }, 140);
+    },
+    { passive: false }
+  );
 
   // Render inicial
   renderSheets();

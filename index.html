@@ -181,52 +181,8 @@
         </div>
       </section>
 
-      <!-- 2. Painel amplo 16:9 de apresentação -->
-      <section class="pview-band band-neutral">
-        <div class="pview-container">
-          <figure class="pview-media media-wide pv-reveal">
-            <img id="pv-wide" src="" alt="" loading="lazy" />
-          </figure>
-        </div>
-      </section>
-
-      <!-- 3. Faixa narrativa colorida com divisórias em zigue-zague -->
-      <section class="pview-band band-narrative" id="pv-narrative">
-        <div class="pview-narrative-inner pv-reveal">
-          <svg class="jagged-rule" viewBox="0 0 311 10" aria-hidden="true">
-            <path d="M2,5 L138,5 L154,2 L148,8 L168,5 L309,5" />
-          </svg>
-          <h2 class="pview-chapter-title" id="pv-chapter-title"></h2>
-          <p class="pview-chapter-text" id="pv-chapter-text"></p>
-          <svg class="jagged-rule" viewBox="0 0 311 10" aria-hidden="true">
-            <path d="M2,5 L138,5 L154,2 L148,8 L168,5 L309,5" />
-          </svg>
-        </div>
-      </section>
-
-      <!-- 4. Dupla de artes quadradas lado a lado -->
-      <section class="pview-band band-neutral">
-        <div class="pview-container pview-pair">
-          <figure class="pview-media media-square pv-reveal">
-            <img id="pv-sq-1" src="" alt="" loading="lazy" />
-          </figure>
-          <figure class="pview-media media-square pv-reveal">
-            <img id="pv-sq-2" src="" alt="" loading="lazy" />
-          </figure>
-        </div>
-      </section>
-
-      <!-- 5. Faixa com fundo na cor do projeto e pranchas de estudo/processo -->
-      <section class="pview-band band-accent-spread" id="pv-accent-spread">
-        <div class="pview-container pview-pair">
-          <figure class="pview-media media-board pv-reveal">
-            <img id="pv-board-1" src="" alt="" loading="lazy" />
-          </figure>
-          <figure class="pview-media media-board pv-reveal">
-            <img id="pv-board-2" src="" alt="" loading="lazy" />
-          </figure>
-        </div>
-      </section>
+      <!-- 2..N. Faixas dinâmicas de apresentação do projeto -->
+      <div id="pv-sections"></div>
 
       <!-- 6. Transição para o próximo projeto -->
       <footer class="pview-next">

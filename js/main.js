@@ -481,13 +481,7 @@
   const pvDesc = document.getElementById('pv-desc');
   const pvLink = document.getElementById('pv-link');
   const pvCredits = document.getElementById('pv-credits');
-  const pvWide = document.getElementById('pv-wide');
-  const pvChapTitle = document.getElementById('pv-chapter-title');
-  const pvChapText = document.getElementById('pv-chapter-text');
-  const pvSq1 = document.getElementById('pv-sq-1');
-  const pvSq2 = document.getElementById('pv-sq-2');
-  const pvBoard1 = document.getElementById('pv-board-1');
-  const pvBoard2 = document.getElementById('pv-board-2');
+  const pvSections = document.getElementById('pv-sections');
   const pvNextBtn = document.getElementById('pv-next-btn');
   const pvNextTitle = document.getElementById('pv-next-title');
   const pvNextCat = document.getElementById('pv-next-cat');
@@ -497,7 +491,10 @@
   let lastFocusedTrigger = null;
   let closeTimer = null;
   let savedScrollY = 0;
-  const revealEls = Array.from(pview.querySelectorAll('.pv-reveal'));
+  let revealEls = [];
+
+  const JAGGED_SVG =
+    '<svg class="jagged-rule" viewBox="0 0 311 10" aria-hidden="true"><path d="M2,5 L138,5 L154,2 L148,8 L168,5 L309,5" /></svg>';
 
   const revealObserver = new IntersectionObserver(
     (entries) => {
@@ -507,16 +504,153 @@
         }
       });
     },
-    { root: pviewScroll, threshold: 0.12 }
+    { root: pviewScroll, threshold: 0.08 }
   );
 
   function refreshRevealObserver() {
-    revealEls.forEach((el) => {
-      revealObserver.unobserve(el);
-      el.classList.remove('is-inview');
-    });
+    revealEls.forEach((el) => revealObserver.unobserve(el));
+    revealEls = Array.from(pvSections.querySelectorAll('.pv-reveal'));
     requestAnimationFrame(() => {
       revealEls.forEach((el) => revealObserver.observe(el));
+    });
+  }
+
+  function createMediaFigure(item, aspectClass) {
+    const fig = document.createElement('figure');
+    fig.className = `pview-media ${aspectClass} pv-reveal`;
+    if (item.legenda) {
+      fig.classList.add('media-clean');
+    }
+
+    const img = document.createElement('img');
+    img.src = item.src;
+    img.alt = item.alt || '';
+    img.loading = 'lazy';
+    fig.appendChild(img);
+
+    if (item.legenda) {
+      const cap = document.createElement('figcaption');
+      cap.className = 'pview-caption';
+      cap.textContent = item.legenda;
+      fig.appendChild(cap);
+    }
+    return fig;
+  }
+
+  function buildBlocksFromLegacyGallery(proj, coverSrc) {
+    const gal = proj.galeria || {};
+    const sq = gal.duplaQuadrada || [];
+    const boards = gal.duplaProcesso || [];
+    return [
+      {
+        tipo: 'padrao-unico',
+        fundo: '#F5F5F5',
+        aspect: 'media-wide',
+        src: gal.principal || coverSrc,
+        alt: `${proj.titulo} — apresentação principal`
+      },
+      {
+        tipo: 'narrativa',
+        fundo: proj.corCapitulo || '#F87801',
+        cor: proj.textoCapitulo || '#FFFFFF',
+        titulo: proj.capituloTitulo || 'Conceito & Processo',
+        texto: proj.capituloTexto || proj.resumo || ''
+      },
+      {
+        tipo: 'padrao-dupla',
+        fundo: '#F5F5F5',
+        aspect: 'media-square',
+        itens: [
+          { src: sq[0] || coverSrc, alt: `${proj.titulo} — destaque visual 1` },
+          { src: sq[1] || coverSrc, alt: `${proj.titulo} — destaque visual 2` }
+        ]
+      },
+      {
+        tipo: 'padrao-dupla',
+        fundo: proj.corPainel || '#EA99BD',
+        aspect: 'media-board',
+        itens: [
+          { src: boards[0] || coverSrc, alt: `${proj.titulo} — estudo de processo 1` },
+          { src: boards[1] || coverSrc, alt: `${proj.titulo} — estudo de processo 2` }
+        ]
+      }
+    ];
+  }
+
+  function renderProjectSections(proj, coverSrc) {
+    pvSections.innerHTML = '';
+    const blocos = Array.isArray(proj.blocos) && proj.blocos.length
+      ? proj.blocos
+      : buildBlocksFromLegacyGallery(proj, coverSrc);
+
+    blocos.forEach((bloco) => {
+      const sec = document.createElement('section');
+      sec.className = 'pview-band';
+      if (bloco.fundo) sec.style.background = bloco.fundo;
+      if (bloco.cor) sec.style.color = bloco.cor;
+
+      if (bloco.tipo === 'narrativa') {
+        sec.classList.add('band-narrative');
+        const inner = document.createElement('div');
+        inner.className = 'pview-narrative-inner pv-reveal';
+        inner.insertAdjacentHTML('beforeend', JAGGED_SVG);
+
+        const h2 = document.createElement('h2');
+        h2.className = 'pview-chapter-title';
+        h2.textContent = bloco.titulo || '';
+
+        const p = document.createElement('p');
+        p.className = 'pview-chapter-text';
+        p.textContent = bloco.texto || '';
+
+        inner.append(h2, p);
+        inner.insertAdjacentHTML('beforeend', JAGGED_SVG);
+        sec.appendChild(inner);
+      } else if (bloco.tipo === 'imagem') {
+        const cont = document.createElement('div');
+        cont.className = 'pview-container';
+        cont.appendChild(
+          createMediaFigure(
+            { src: bloco.src, alt: bloco.alt, legenda: bloco.legenda },
+            'media-natural'
+          )
+        );
+        sec.appendChild(cont);
+      } else if (bloco.tipo === 'vitrine') {
+        const cont = document.createElement('div');
+        cont.className = 'pview-container pview-stack';
+        (bloco.linhas || []).forEach((linha) => {
+          if ((linha.colunas || 1) > 1) {
+            const pair = document.createElement('div');
+            pair.className = 'pview-pair';
+            (linha.itens || []).forEach((it) => {
+              pair.appendChild(createMediaFigure(it, 'media-natural'));
+            });
+            cont.appendChild(pair);
+          } else {
+            (linha.itens || []).forEach((it) => {
+              cont.appendChild(createMediaFigure(it, 'media-natural'));
+            });
+          }
+        });
+        sec.appendChild(cont);
+      } else if (bloco.tipo === 'padrao-unico') {
+        const cont = document.createElement('div');
+        cont.className = 'pview-container';
+        cont.appendChild(
+          createMediaFigure({ src: bloco.src, alt: bloco.alt }, bloco.aspect || 'media-wide')
+        );
+        sec.appendChild(cont);
+      } else if (bloco.tipo === 'padrao-dupla') {
+        const cont = document.createElement('div');
+        cont.className = 'pview-container pview-pair';
+        (bloco.itens || []).forEach((it) => {
+          cont.appendChild(createMediaFigure(it, bloco.aspect || 'media-square'));
+        });
+        sec.appendChild(cont);
+      }
+
+      pvSections.appendChild(sec);
     });
   }
 
@@ -563,24 +697,7 @@
       pvCredits.appendChild(item);
     });
 
-    const gal = proj.galeria || {};
-    pvWide.src = gal.principal || coverSrc;
-    pvWide.alt = `${proj.titulo} — apresentação principal`;
-
-    pvChapTitle.textContent = proj.capituloTitulo || 'Conceito & Processo';
-    pvChapText.textContent = proj.capituloTexto || proj.resumo || '';
-
-    const sq = gal.duplaQuadrada || [];
-    pvSq1.src = sq[0] || coverSrc;
-    pvSq1.alt = `${proj.titulo} — destaque visual 1`;
-    pvSq2.src = sq[1] || coverSrc;
-    pvSq2.alt = `${proj.titulo} — destaque visual 2`;
-
-    const boards = gal.duplaProcesso || [];
-    pvBoard1.src = boards[0] || coverSrc;
-    pvBoard1.alt = `${proj.titulo} — estudo de processo 1`;
-    pvBoard2.src = boards[1] || coverSrc;
-    pvBoard2.alt = `${proj.titulo} — estudo de processo 2`;
+    renderProjectSections(proj, coverSrc);
 
     pvNextTitle.textContent = nextProj.titulo;
     pvNextCat.textContent = nextProj.categoria;

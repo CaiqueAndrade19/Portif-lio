@@ -812,11 +812,9 @@ footer {
 }
 
 .pview-pill:hover {
-  background: currentColor;
-}
-
-.pview-pill:hover span {
-  filter: invert(1);
+  background: var(--p-panel-fg, #FFFFFF);
+  color: var(--p-panel-bg, #007C4B);
+  border-color: var(--p-panel-fg, #FFFFFF);
 }
 
 .pview-credits {
@@ -895,8 +893,14 @@ footer {
 }
 
 .pview-container {
-  max-width: 1060px;
+  max-width: 1120px;
   margin: 0 auto;
+}
+
+.pview-stack {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(24px, 3.5vw, 44px);
 }
 
 .pview-pair {
@@ -911,11 +915,28 @@ footer {
   background: linear-gradient(270deg, #FDFDFD, #E2E0DC);
 }
 
+.pview-media.media-clean,
+.pview-media.media-natural {
+  background: transparent;
+}
+
 .pview-media img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.pview-media.media-natural img {
+  height: auto;
+  object-fit: contain;
+}
+
+.pview-caption {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  opacity: 0.82;
 }
 
 .media-wide {
